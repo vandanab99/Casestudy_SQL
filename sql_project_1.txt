@@ -1,0 +1,101 @@
+total amount spent by each customer
+
+select sum(menu.price) from sales 
+inner join menu
+on sales.product_id = menu.product_id
+group by sales.cutomer_id;
+
+
+select count(distinct(order_date)) from sales
+group by customer_id;
+
+select sales.customer_id,menu.product_name, sales.order_date from sales
+inner join menu on sales.product_id=menu.product_id
+ where sales.order_date in 
+(select min(order_date) from sales
+group by customer_id);
+
+select sales.customer_id,menu.product_name, sales.order_date,
+rank() over (partition by sales.customer_id order by sales.order_date) as rk
+ from sales
+inner join menu on sales.product_id=menu.product_id
+where rk =1;
+
+select menu.product_name,count(menu.product_id) as maximum from sales
+inner join menu
+on sales.product_id = menu.product_id 
+group by menu.product_name
+order by count(menu.product_id) desc 
+limit 1;
+
+select customer_id,product_id,counter from (select customer_id,product_id, count(product_id) as counter ,
+rank() over(partition by customer_id order by count(product_id) desc) ranking
+from sales
+group by customer_id, product_id) t
+where ranking =1;
+
+select ranking.customer_id, menu.product_name from (select temp.product_id,temp.customer_id from (select S.product_id,S.customer_id,rank() over(partition by S.customer_id order by s.order_date) as rk from sales S 
+inner join membership M 
+on S.customer_id = M.customer_id
+where S.order_date >= M.join_date) temp
+where rk = 1) ranking
+inner join menu on ranking.product_id = menu.product_id
+order by ranking.customer_id;
+
+
+LINKEDIN Project:
+
+https://www.linkedin.com/feed/update/urn:li:activity:7157390788950192128/
+
+Download credit card transaction dataset from the following
+GitHub link: https://lnkd.in/gDUXXmER
+
+1
+with 
+Top_5 as(select city,sum(amount) as city_spend from credit_card_transcations
+group by city
+order by city_spend)
+
+select city,city_spend,round((city_spend/(select sum(amount) from credit_card_transcations) * 100),2) as per from Top_5
+limit 5;
+
+
+
+Here the dataset that I have used contain a date which is in text format, not getting how to change it to date format
+
+tried different ways , still not working. So skiping the questions that involve date pattern and proceeding with others
+
+4
+with 
+gold_spenders as(select city,sum(amount) as city_spend from credit_card_transcations
+where card_type = 'Gold'
+group by city
+order by city_spend)
+
+select city,city_spend,round((city_spend/(select sum(amount) from credit_card_transcations) * 100),7) as per from gold_spenders
+limit 1;
+
+5
+with
+exp_type_spender as (select city,exp_type,sum(amount) as exp_type_spend,
+rank() over(partition by city order by sum(amount)) as first_rk,
+rank() over(partition by city order by sum(amount) desc) as last_rk
+ from credit_card_transcations
+group by city,exp_type
+order by city)
+
+select city,
+max(case when first_rk =1 then exp_type end) as lowest,
+max(case when last_rk =1 then exp_type end) as highest
+ from exp_type_spender
+group by city;
+
+6
+with cte as
+(select exp_type,sum(amount) as exp_con 
+from credit_card_transcations 
+where gender = 'F' 
+group by exp_type)-- where 
+
+select exp_type,(exp_con/(select sum(amount)
+ from credit_card_transcations where gender='F')*100) as per_con from cte;
